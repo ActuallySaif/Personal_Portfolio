@@ -13,7 +13,7 @@ const yearsSince = (date) => {
 /**
  * Profile for the About page: the first `profile` row plus every `skills` row.
  * Anything missing comes back null/empty and the page shows a placeholder for it.
- * There's no location column yet; add `location text` to `profile` and it shows up automatically.
+ * Optional columns `location` and `role` aren't in the table yet; add them to `profile` (text) and they show up.
  */
 export async function fetchProfile() {
   const [profile, skills] = await Promise.all([
@@ -30,6 +30,7 @@ export async function fetchProfile() {
     birthday: p.birthday || null,
     age: yearsSince(p.birthday),
     location: p.location || null,
+    role: p.role || p.title || null, // optional column, e.g. "Creative Developer & 3D Designer"
     skills: (skills.data ?? []).filter((s) => s.name).map((s) => ({ name: s.name, icon: s.icon_Url || null })),
   }
 }

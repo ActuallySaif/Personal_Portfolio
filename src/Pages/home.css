@@ -69,21 +69,3 @@
 .section-body {
   padding-top: 2rem;
 }
-/* Temporary link to the About page until the About section on the door is designed */
-.about-link {
-  display: inline-block;
-  padding: 0.6rem 0.9rem;
-  background: rgba(33, 33, 33, 0.85);
-  border-left: 2px solid var(--priOrange);
-  color: #C6C9C0;
-  font-family: 'Secondary', monospace;
-  font-size: 0.75rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  text-decoration: none;
-}
-
-.about-link:hover {
-  background: var(--priOrange);
-  color: var(--mainBg);
-}

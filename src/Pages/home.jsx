@@ -2,7 +2,6 @@ import React from 'react';
 import './home.css';
 import PageNav from '../Components/Layout/PageNav';
 import BlenderScene from '../Components/Scene/BlenderScene';
-import { Link } from 'react-router';
 
 const Home = () => {
   return (
@@ -26,7 +25,6 @@ const Home = () => {
         <section id="level-01" className="facility-section">
           <div className="section-body">
             {/* Your Reception bio, operator manifest, and Three.js point-cloud portrait */}
-            <Link to="/about" className="about-link">Open profile →</Link>
           </div>
         </section>
 

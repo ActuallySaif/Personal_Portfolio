@@ -6,6 +6,8 @@ import { useNavigate } from 'react-router'
 import './BlenderScene.css'
 import { usePageHold } from '../Layout/PageLoader'
 import { CATEGORIES } from '../../data/categories'
+import { fetchProfile } from '../../data/profile'
+import { DOOR_CLOSED_UNTIL, setupAboutDoor } from './aboutDoor'
 
 // Exported from Blender (File > Export > glTF 2.0, .glb). See models/README.md.
 export const MODEL_URL = '/models/scene/scene.gltf'
@@ -69,7 +71,11 @@ const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2
 function darkenInterior(material) {
   if (material.userData.interiorPatched) return
   material.userData.interiorPatched = true
-  material.onBeforeCompile = (shader) => {
+  // Keep any patch the material already has (e.g. the About print on the door).
+  const previous = material.onBeforeCompile
+  const previousKey = material.customProgramCacheKey.bind(material)
+  material.onBeforeCompile = (shader, renderer) => {
+    previous.call(material, shader, renderer)
     shader.uniforms.uInteriorMin = { value: new Vector3(...INTERIOR.min) }
     shader.uniforms.uInteriorMax = { value: new Vector3(...INTERIOR.max) }
     shader.uniforms.uInteriorFade = { value: INTERIOR.fade }
@@ -102,7 +108,7 @@ uniform float uInteriorSky;`
 }`
       )
   }
-  material.customProgramCacheKey = () => 'interior-darkened'
+  material.customProgramCacheKey = () => `${previousKey()}|interior-darkened`
   material.needsUpdate = true
 }
 
@@ -187,7 +193,7 @@ function useBlenderCamera(cameras) {
   }, [camera, size.width, size.height])
 }
 
-function Scene({ onHover, onEnterStart, onEnter }) {
+function Scene({ onHover, onEnterStart, onEnter, onOpenAbout }) {
   const { scene, animations, cameras } = useGLTF(MODEL_URL)
   const { actions, mixer } = useAnimations(animations, scene)
   useBlenderCamera(cameras)
@@ -217,7 +223,21 @@ function Scene({ onHover, onEnterStart, onEnter }) {
       }).filter(Boolean),
     [scene]
   )
-  const hovered = useRef(null) // slug of the container under the pointer
+  // About info printed on the garage door (filled from Supabase once it arrives).
+  const door = useMemo(() => setupAboutDoor(scene), [scene])
+  const doorGlow = useRef(0)
+  useEffect(() => {
+    if (!door) return
+    let cancelled = false
+    const fonts = Promise.all([document.fonts.load('100px Primary'), document.fonts.load('20px Secondary')]).catch(() => {})
+    fonts.then(() => !cancelled && door.redraw({}))
+    Promise.all([fetchProfile().catch(() => ({})), fonts]).then(([profile]) => !cancelled && door.redraw(profile))
+    return () => {
+      cancelled = true
+    }
+  }, [door])
+
+  const hovered = useRef(null) // slug of the container under the pointer, or 'door'
   const entering = useRef(null) // camera flight into a container, once one is clicked
 
   // Blender's shadow settings don't export, so turn shadows on for every mesh here.
@@ -256,6 +276,8 @@ function Scene({ onHover, onEnterStart, onEnter }) {
       c.glow = MathUtils.damp(c.glow, hovered.current === c.category.slug ? 1 : 0, 10, dt)
       c.materials.forEach((m) => m.emissive.copy(GLOW.color).multiplyScalar(c.glow * GLOW.strength))
     })
+    doorGlow.current = MathUtils.damp(doorGlow.current, hovered.current === 'door' ? 1 : 0, 10, dt)
+    door?.setHover(doorGlow.current)
 
     // A container was clicked: the camera leaves the scroll path and flies into it.
     const flight = entering.current
@@ -290,19 +312,36 @@ function Scene({ onHover, onEnterStart, onEnter }) {
     return c && frame.current >= c.category.outFrame - 2 ? c : null
   }
 
-  const setHover = (c, e) => {
-    const slug = c?.category.slug ?? null
-    if (hovered.current !== slug) {
-      hovered.current = slug
-      document.body.style.cursor = slug ? 'pointer' : ''
+  /** True when the pointer is on the closed garage door (before it starts opening). */
+  const doorAt = (e) => {
+    if (entering.current || !door) return false
+    return Boolean(e.intersections[0]?.object.userData.aboutDoor) && frame.current <= DOOR_CLOSED_UNTIL
+  }
+
+  const setHover = (c, e, onDoor = false) => {
+    const key = c?.category.slug ?? (onDoor ? 'door' : null)
+    if (hovered.current !== key) {
+      hovered.current = key
+      document.body.style.cursor = key ? 'pointer' : ''
     }
-    onHover?.(c?.category ?? null, e?.nativeEvent)
+    const label = c
+      ? { kicker: 'Open category', text: c.category.label }
+      : onDoor
+        ? { kicker: 'Operator profile', text: 'Open About' }
+        : null
+    onHover?.(label, e?.nativeEvent)
   }
   useEffect(() => () => (document.body.style.cursor = ''), [])
 
   const enter = (e) => {
     // Clicks on page UI (nav buttons, links) also reach the canvas; ignore those.
     if (e.nativeEvent.target.closest?.('a, button, nav, input, textarea')) return
+    if (doorAt(e)) {
+      e.stopPropagation()
+      setHover(null)
+      onOpenAbout?.()
+      return
+    }
     const c = containerAt(e)
     const camera = cameras[0]
     if (!c || !camera) return
@@ -343,7 +382,8 @@ function Scene({ onHover, onEnterStart, onEnter }) {
         object={scene}
         onPointerMove={(e) => {
           e.stopPropagation()
-          setHover(containerAt(e), e)
+          const c = containerAt(e)
+          setHover(c, e, !c && doorAt(e))
         }}
         onPointerOut={() => setHover(null)}
         onClick={enter}
@@ -392,9 +432,9 @@ export default function BlenderScene() {
   const [hoverLabel, setHoverLabel] = useState(null)
   const [fading, setFading] = useState(false)
 
-  const onHover = (category, event) => {
-    setHoverLabel(category?.label ?? null)
-    if (category && event && label.current) {
+  const onHover = (hover, event) => {
+    setHoverLabel(hover)
+    if (hover && event && label.current) {
       label.current.style.transform = `translate(${event.clientX + 18}px, ${event.clientY + 18}px)`
     }
   }
@@ -442,6 +482,7 @@ export default function BlenderScene() {
               onHover={onHover}
               onEnterStart={() => setFading(true)}
               onEnter={(category) => navigate(`/category/${category.slug}`, { state: { seamless: true } })}
+              onOpenAbout={() => navigate('/about')}
             />
             <SceneReady onReady={loaded} />
           </Suspense>
@@ -450,8 +491,8 @@ export default function BlenderScene() {
     </div>
     {/* Follows the pointer while it's over a container */}
     <div ref={label} className={`container-label${hoverLabel ? ' is-visible' : ''}`}>
-      <span className="container-label-kicker">Open category</span>
-      {hoverLabel}
+      <span className="container-label-kicker">{hoverLabel?.kicker}</span>
+      {hoverLabel?.text}
     </div>
     {/* Fades to black as the camera flies into a container */}
     <div className={`scene-fade${fading ? ' is-active' : ''}`} />
