@@ -303,10 +303,13 @@ function Scene({ onHover, onEnterStart, onEnter, onOpenAbout }) {
     mixer.update(0)
   })
 
+  /** Nearest hit that isn't see-through (decals like the painted wall markings shouldn't block clicks). */
+  const solidHit = (e) => e.intersections.find((i) => !i.object.material?.transparent)?.object
+
   /** The container under the pointer, if it has slid out far enough to be clicked. */
   const containerAt = (e) => {
     if (entering.current) return null
-    let o = e.intersections[0]?.object
+    let o = solidHit(e)
     while (o && !o.userData.category) o = o.parent
     const c = o && containers.find((c) => c.category.slug === o.userData.category)
     return c && frame.current >= c.category.outFrame - 2 ? c : null
@@ -315,7 +318,7 @@ function Scene({ onHover, onEnterStart, onEnter, onOpenAbout }) {
   /** True when the pointer is on the closed garage door (before it starts opening). */
   const doorAt = (e) => {
     if (entering.current || !door) return false
-    return Boolean(e.intersections[0]?.object.userData.aboutDoor) && frame.current <= DOOR_CLOSED_UNTIL
+    return Boolean(solidHit(e)?.userData.aboutDoor) && frame.current <= DOOR_CLOSED_UNTIL
   }
 
   const setHover = (c, e, onDoor = false) => {
