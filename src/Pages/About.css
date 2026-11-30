@@ -1,0 +1,200 @@
+@import './Category.css'; /* shares the back button style */
+
+.about-page {
+  position: fixed;
+  inset: 0;
+  background: #000;
+  overflow: hidden;
+}
+
+.about-page .portrait-canvas {
+  position: absolute !important;
+  inset: 0;
+  animation: void-in 1.2s ease-out both;
+}
+
+/* ---- Labels pinned to the model -------------------------------------------------------- */
+.about-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+  overflow: visible;
+}
+
+.about-line {
+  fill: none;
+  stroke: rgba(255, 115, 72, 0.7);
+  stroke-width: 1;
+}
+
+.about-dot {
+  fill: var(--priOrange);
+}
+
+.about-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  max-width: 220px;
+  padding: 0.6rem 0.8rem;
+  background: rgba(20, 20, 20, 0.82);
+  border: 1px solid rgba(198, 201, 192, 0.12);
+  color: #C6C9C0;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  will-change: transform;
+  /* Hidden until the first frame places it */
+  transform: translate(-9999px, -9999px);
+  animation: label-in 0.8s ease-out 0.6s both;
+}
+
+.about-label--right {
+  border-left: 2px solid var(--priOrange);
+}
+
+.about-label--left {
+  border-right: 2px solid var(--priOrange);
+  text-align: right;
+}
+
+.about-label--wide {
+  max-width: 280px;
+}
+
+@keyframes label-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.about-kicker {
+  margin: 0 0 0.35rem;
+  font-family: 'Secondary', monospace;
+  font-size: 0.6rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--priGreen);
+}
+
+.about-name {
+  margin: 0;
+  font-family: 'Primary', sans-serif;
+  font-weight: 400;
+  font-size: 2.6rem;
+  line-height: 0.95;
+  white-space: nowrap;
+}
+
+.about-value {
+  margin: 0;
+  font-family: 'Primary', sans-serif;
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.about-value--small {
+  font-size: 1.4rem;
+}
+
+.about-bio {
+  margin: 0;
+  font-family: 'Secondary', monospace;
+  font-size: 0.75rem;
+  line-height: 1.6;
+  text-align: left;
+}
+
+.about-skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.about-skills li {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.45rem;
+  border: 1px solid rgba(198, 201, 192, 0.18);
+  font-family: 'Secondary', monospace;
+  font-size: 0.65rem;
+}
+
+.about-skills img {
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+}
+
+/* ---- Chrome ----------------------------------------------------------------------------- */
+.about-back {
+  position: absolute;
+}
+
+.about-footer {
+  position: absolute;
+  left: 1.5rem;
+  right: 1.5rem;
+  bottom: 1.5rem;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.about-hint {
+  margin: 0;
+  font-family: 'Secondary', monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  color: rgba(198, 201, 192, 0.5);
+}
+
+/* ---- Phones: portrait on top, labels stacked underneath, no leader lines ------------------ */
+@media (max-width: 759px) {
+  .about-page {
+    overflow-y: auto;
+  }
+
+  .about-page .portrait-canvas {
+    position: sticky !important;
+    top: 0;
+    height: 60vh !important;
+  }
+
+  .about-lines {
+    display: none;
+  }
+
+  .about-labels {
+    position: relative;
+    display: grid;
+    gap: 0.75rem;
+    padding: 0 1rem 6rem;
+  }
+
+  .about-label,
+  .about-label--wide {
+    position: static;
+    max-width: none;
+    transform: none !important;
+    text-align: left;
+    border-right: 0;
+    border-left: 2px solid var(--priOrange);
+  }
+
+  .about-hint {
+    display: none;
+  }
+
+  .about-footer {
+    position: fixed;
+  }
+}
