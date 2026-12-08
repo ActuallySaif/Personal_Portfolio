@@ -6,6 +6,7 @@ import PageLoader from './Components/Layout/PageLoader';
 import Category from './Pages/Category';
 import ProjectDetails from './Pages/ProjectDetails';
 import About from './Pages/About';
+import Categories from './Pages/Categories';
 
 
 const PageRouter = () => {
@@ -17,6 +18,7 @@ const PageRouter = () => {
                 <Route path='/loading' element={<Preloader/>}/>
                 <Route path='/' element={<Home />}/>
                 <Route path='/about' element={<About />}/>
+                <Route path='/categories' element={<Categories />}/>
                 <Route path='/category/:slug' element={<Category />}/>
                 <Route path='/projects/:id' element={<ProjectDetails />}/>
             </Routes>

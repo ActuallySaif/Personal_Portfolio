@@ -1,0 +1,207 @@
+/* Sizes are design pixels: the page scales the 1920 x 944 stage to fit the window. */
+.cat-orbit {
+  position: absolute;
+  inset: 0;
+}
+
+.cat-orbit__guide {
+  position: absolute;
+  left: var(--cx);
+  top: var(--cy);
+  width: 680px;
+  height: 680px;
+  transform: translate(-50%, -50%);
+  border: 1px dashed rgba(255, 255, 255, 0.14);
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+}
+
+/* ---- Card (Figma: 344 x 164, #282828, 1px white 14%) ---- */
+.cat-card {
+  position: absolute;
+  left: var(--cx, 50%);
+  top: var(--cy, 50%);
+  width: 344px;
+  height: 164px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 18px;
+  margin: 0;
+  background: #282828;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #fff;
+  text-align: left;
+  cursor: pointer;
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  will-change: transform, opacity, filter;
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.cat-card:hover,
+.cat-card:focus-visible {
+  border-color: var(--priOrange);
+  background: #2c2c2c;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  outline: none;
+}
+
+.cat-card__meta,
+.cat-card__action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  font-family: 'Secondary', monospace;
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.5);
+  white-space: nowrap;
+  text-transform: uppercase;
+}
+
+.cat-card__details {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.cat-card__code {
+  padding: 4px 8px;
+  border-radius: 2px;
+  background: var(--priOrange);
+  color: var(--mainBg);
+  line-height: 14px;
+}
+
+.cat-card__info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  height: 82px;
+  overflow: hidden;
+}
+
+.cat-card__title {
+  font-family: 'Primary', sans-serif;
+  font-weight: 400;
+  font-size: 36px;
+  line-height: 40px;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cat-card__desc {
+  font-family: 'Tertiary', 'Archivo', system-ui, sans-serif;
+  font-size: 13px;
+  line-height: 18px;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.cat-card__action > span:first-child {
+  line-height: 14px;
+  transition: color 0.2s ease;
+}
+
+.cat-card:hover .cat-card__action > span:first-child,
+.cat-card:focus-visible .cat-card__action > span:first-child {
+  color: var(--priOrange);
+}
+
+.cat-card__status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #fff;
+}
+
+.cat-card__status i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--priOrange);
+}
+
+.cat-card__status.is-empty {
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.cat-card__status.is-empty i {
+  background: rgba(255, 255, 255, 0.35);
+}
+
+/* ---- Prev / next (Figma frame 2) ---- */
+.cat-orbit__arrow {
+  position: absolute;
+  top: var(--cy);
+  width: 64px;
+  height: 64px;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  z-index: 300;
+}
+
+.cat-orbit__arrow.is-prev { left: 44px; }
+.cat-orbit__arrow.is-next { right: 44px; }
+
+.cat-orbit__arrow svg {
+  width: 44px;
+  height: 44px;
+  fill: none;
+  stroke: var(--priOrange);
+  stroke-width: 2.5;
+  stroke-linecap: square;
+  transition: transform 0.2s ease;
+}
+
+.cat-orbit__arrow.is-prev:hover svg { transform: translateX(-4px); }
+.cat-orbit__arrow.is-next:hover svg { transform: translateX(4px); }
+
+.cat-orbit__arrow:focus-visible {
+  outline: 1px solid var(--priOrange);
+  outline-offset: 2px;
+}
+
+/* ---- Phones: a plain list under the title ---- */
+.cat-orbit.is-list {
+  position: static;
+}
+
+.cat-orbit__list {
+  display: grid;
+  gap: 12px;
+  padding: 0 16px 32px;
+}
+
+.cat-orbit__list > div {
+  transition: opacity 0.2s ease;
+}
+
+.cat-orbit__list > div.is-dimmed {
+  opacity: 0.25;
+}
+
+.cat-orbit.is-list .cat-card {
+  position: relative;
+  left: auto;
+  top: auto;
+  width: 100%;
+  transform: none;
+  opacity: 1;
+  animation: cat-card-in 0.5s ease-out both;
+}
+
+@keyframes cat-card-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}

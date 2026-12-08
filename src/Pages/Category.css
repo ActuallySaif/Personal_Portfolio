@@ -17,7 +17,8 @@
   to { opacity: 1; }
 }
 
-.category-back {
+.category-back,
+.category-all {
   position: absolute;
   top: 1.5rem;
   left: 1.5rem;
@@ -35,7 +36,15 @@
   transition: background 0.2s ease, color 0.2s ease;
 }
 
-.category-back:hover {
+.category-all {
+  left: auto;
+  right: 1.5rem;
+  border-left: 1px solid rgba(198, 201, 192, 0.15);
+  border-right: 2px solid var(--priOrange);
+}
+
+.category-back:hover,
+.category-all:hover {
   background: var(--priOrange);
   color: var(--mainBg);
 }

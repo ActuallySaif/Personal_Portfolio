@@ -10,6 +10,7 @@ const FADE_MS = 600
 const MAX_WAIT_MS = 20000
 
 const HoldContext = createContext(() => () => {})
+const ShownContext = createContext(true)
 
 /**
  * Shows the Preloader over every page: on first load and on each route change.
@@ -80,8 +81,10 @@ export default function PageLoader({ children }) {
 
   return (
     <HoldContext.Provider value={hold}>
-      {children}
-      {phase !== 'gone' && <Preloader overlay hiding={phase === 'hiding'} />}
+      <ShownContext.Provider value={phase !== 'shown'}>
+        {children}
+        {phase !== 'gone' && <Preloader overlay hiding={phase === 'hiding'} />}
+      </ShownContext.Provider>
     </HoldContext.Provider>
   )
 }
@@ -99,4 +102,9 @@ export function usePageHold() {
     return release.current
   }, [hold])
   return useCallback(() => release.current?.(), [])
+}
+
+/** True once the preloader has started fading out, i.e. the page can be seen. Use it to start intro animations. */
+export function usePageShown() {
+  return useContext(ShownContext)
 }
