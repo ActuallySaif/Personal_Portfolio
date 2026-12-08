@@ -1,9 +1,10 @@
 import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import './About.css';
 import PointCloudPortrait from '../Components/Portrait/PointCloudPortrait';
 import { usePageHold } from '../Components/Layout/PageLoader';
 import { fetchProfile } from '../data/profile';
+import ContactPanel from '../Components/Contact/ContactPanel';
 
 // Where each label's panel sits relative to its anchor on the model (pixels).
 // side: which side of the head the panel goes; dy: vertical offset from the anchor.
@@ -57,6 +58,15 @@ const Label = forwardRef(({ id, kicker, children, wide = false }, ref) => {
 /** /about — point-cloud portrait with profile info pinned around it, all from Supabase. */
 const About = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  // The contact panel is open while the address ends in #contact, so it can be linked to directly
+  // (e.g. /about#contact) and the browser back button closes it.
+  const contactOpen = location.hash === '#contact';
+  const openContact = () => navigate({ hash: 'contact' }, { state: { contactFromPage: true } });
+  const closeContact = useCallback(() => {
+    if (location.state?.contactFromPage) navigate(-1);
+    else navigate({ hash: '' }, { replace: true });
+  }, [location.state, navigate]);
   const [profile, setProfile] = useState(null);
   const [modelReady, setModelReady] = useState(false);
   const labels = useRef({});
@@ -87,7 +97,7 @@ const About = () => {
   const name = [p.firstName, p.lastName].filter(Boolean).join(' ') || 'Your Name';
 
   return (
-    <div className="about-page">
+    <div className={`about-page${contactOpen ? ' is-contact-open' : ''}`}>
       <PointCloudPortrait labelsRef={labels} onReady={onModelReady} />
 
       <div className="about-labels">
@@ -131,7 +141,12 @@ const About = () => {
 
       <div className="about-footer">
         <p className="about-hint">Move your cursor around</p>
+        <button type="button" className="about-contact" onClick={openContact}>
+          Get in touch →
+        </button>
       </div>
+
+      <ContactPanel open={contactOpen} onClose={closeContact} />
     </div>
   );
 };

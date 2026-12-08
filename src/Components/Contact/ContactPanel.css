@@ -1,0 +1,248 @@
+/* Slide-in contact panel. Uses the site tokens from index.css (--mainBg, --priOrange, --priGreen). */
+.contact-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(0, 0, 0, 0.55);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+}
+
+.contact-scrim.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.contact-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 41;
+  width: min(520px, 100vw);
+  box-sizing: border-box;
+  padding: 2rem 1.75rem;
+  overflow-y: auto;
+  background: rgba(20, 20, 20, 0.94);
+  border-left: 2px solid var(--priOrange);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #C6C9C0;
+  transform: translateX(105%);
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  outline: none;
+}
+
+.contact-panel.is-open {
+  transform: none;
+}
+
+.contact-head {
+  position: relative;
+  margin-bottom: 1.75rem;
+}
+
+.contact-kicker {
+  margin: 0 0 0.4rem;
+  font-family: 'Secondary', monospace;
+  font-size: 0.65rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--priGreen);
+}
+
+.contact-title {
+  margin: 0;
+  font-family: 'Primary', sans-serif;
+  font-weight: 400;
+  font-size: 3rem;
+  line-height: 0.95;
+}
+
+.contact-close {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 2.2rem;
+  height: 2.2rem;
+  background: transparent;
+  border: 1px solid rgba(198, 201, 192, 0.2);
+  color: #C6C9C0;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.contact-close:hover,
+.contact-close:focus-visible {
+  border-color: var(--priOrange);
+  color: var(--priOrange);
+}
+
+.contact-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem 0.9rem;
+}
+
+.contact-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.contact-field--wide {
+  grid-column: 1 / -1;
+}
+
+.contact-label {
+  display: flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  font-family: 'Secondary', monospace;
+  font-size: 0.62rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(198, 201, 192, 0.7);
+}
+
+.contact-label em {
+  color: var(--priOrange);
+  font-style: normal;
+}
+
+.contact-error {
+  margin-left: auto;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  color: var(--priOrange);
+}
+
+.contact-field input,
+.contact-field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.65rem 0.75rem;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(198, 201, 192, 0.18);
+  border-radius: 0;
+  color: #E4E6DF;
+  font-family: 'Secondary', monospace;
+  font-size: 0.85rem;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.contact-field textarea {
+  resize: vertical;
+  min-height: 8rem;
+  line-height: 1.55;
+}
+
+.contact-field input:focus,
+.contact-field textarea:focus {
+  outline: none;
+  border-color: var(--priOrange);
+  background: rgba(0, 0, 0, 0.65);
+}
+
+.contact-field.has-error input,
+.contact-field.has-error textarea {
+  border-color: rgba(255, 115, 72, 0.7);
+}
+
+.contact-trap {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.contact-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.4rem;
+}
+
+.contact-count {
+  font-family: 'Secondary', monospace;
+  font-size: 0.65rem;
+  color: rgba(198, 201, 192, 0.45);
+}
+
+.contact-submit,
+.contact-secondary {
+  padding: 0.75rem 1.1rem;
+  border: 1px solid var(--priOrange);
+  font-family: 'Secondary', monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, opacity 0.2s ease;
+}
+
+.contact-submit {
+  background: var(--priOrange);
+  color: var(--mainBg);
+}
+
+.contact-submit:hover {
+  background: #ff8a66;
+}
+
+.contact-submit:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.contact-secondary {
+  background: transparent;
+  color: #C6C9C0;
+  border-color: rgba(198, 201, 192, 0.25);
+}
+
+.contact-failure {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  border-left: 2px solid var(--priOrange);
+  background: rgba(255, 115, 72, 0.08);
+  font-family: 'Secondary', monospace;
+  font-size: 0.75rem;
+}
+
+.contact-sent-title {
+  margin: 0.2rem 0 0.6rem;
+  font-family: 'Primary', sans-serif;
+  font-size: 2.2rem;
+}
+
+.contact-sent-text {
+  margin: 0 0 1.5rem;
+  font-family: 'Secondary', monospace;
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+
+@media (max-width: 520px) {
+  .contact-panel {
+    padding: 1.5rem 1rem;
+    border-left: 0;
+    border-top: 2px solid var(--priOrange);
+  }
+
+  .contact-form {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .contact-panel,
+  .contact-scrim {
+    transition: none;
+  }
+}

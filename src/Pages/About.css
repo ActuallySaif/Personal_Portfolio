@@ -157,6 +157,39 @@
   color: rgba(198, 201, 192, 0.5);
 }
 
+/* ---- Contact ------------------------------------------------------------------------- */
+.about-contact {
+  margin-left: auto;
+  padding: 0.7rem 1.1rem;
+  background: var(--priOrange);
+  border: 0;
+  color: var(--mainBg);
+  font-family: 'Secondary', monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.about-contact:hover {
+  background: #ff8a66;
+}
+
+/* Portrait and labels step back while the contact panel is open */
+.about-page .portrait-canvas,
+.about-labels {
+  transition: filter 0.45s ease, opacity 0.45s ease;
+}
+
+.about-page.is-contact-open .portrait-canvas {
+  filter: brightness(0.55);
+}
+
+.about-page.is-contact-open .about-labels {
+  opacity: 0.25;
+}
+
 /* ---- Phones: portrait on top, labels stacked underneath, no leader lines ------------------ */
 @media (max-width: 759px) {
   .about-page {
