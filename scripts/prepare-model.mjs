@@ -4,6 +4,9 @@
 //    shades flat and wrong. Any greyscale normal map is converted into a real (tangent-space) one.
 // 2. Light markers: glTF can't store area lights, and the optimizer drops empty nodes, so the
 //    transform of every empty "*Light*" node (e.g. InteriorLight) is saved in the scene extras.
+// 3. Screens: the optimizer merges plain-colour materials into one palette texture and rewrites
+//    their UVs. Screen materials (the billboard "Sign") get a tiny white texture so they stay
+//    separate with their own UVs, and the site can draw onto them.
 //
 // Usage: node scripts/prepare-model.mjs <in.glb> <out.glb>
 import { NodeIO } from '@gltf-transform/core'
@@ -99,6 +102,16 @@ for (const node of root.listNodes()) {
 }
 for (const scene of root.listScenes()) scene.setExtras({ ...scene.getExtras(), markers })
 if (Object.keys(markers).length) console.log(`light markers: ${Object.keys(markers).join(', ')}`)
+
+// 3. Keep screen materials out of the palette merge (see top).
+const SCREEN_MATERIALS = ['Sign']
+const white = await sharp({ create: { width: 4, height: 4, channels: 3, background: '#ffffff' } }).png().toBuffer()
+for (const material of root.listMaterials()) {
+  if (!SCREEN_MATERIALS.includes(material.getName()) || material.getBaseColorTexture()) continue
+  const texture = doc.createTexture(`${material.getName()}Screen`).setImage(white).setMimeType('image/png')
+  material.setBaseColorTexture(texture)
+  console.log(`screen kept separate: ${material.getName()}`)
+}
 
 if (!root.listCameras().length) console.warn('WARNING: no camera in the export (Include > Cameras).')
 if (!root.listAnimations().length) console.warn('WARNING: no animations in the export (Animation section).')

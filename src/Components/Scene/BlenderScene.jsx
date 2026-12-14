@@ -8,6 +8,8 @@ import { usePageHold } from '../Layout/PageLoader'
 import { CATEGORIES } from '../../data/categories'
 import { fetchProfile } from '../../data/profile'
 import { DOOR_CLOSED_UNTIL, setupAboutDoor } from './aboutDoor'
+import { setupBillboard } from './billboard'
+import { fetchAllProjects } from '../../data/projects'
 
 // Exported from Blender (File > Export > glTF 2.0, .glb). See models/README.md.
 export const MODEL_URL = '/models/scene/scene.gltf'
@@ -193,7 +195,7 @@ function useBlenderCamera(cameras) {
   }, [camera, size.width, size.height])
 }
 
-function Scene({ onHover, onEnterStart, onEnter, onOpenAbout }) {
+function Scene({ onHover, onEnterStart, onEnter, onOpenAbout, onOpenProject }) {
   const { scene, animations, cameras } = useGLTF(MODEL_URL)
   const { actions, mixer } = useAnimations(animations, scene)
   useBlenderCamera(cameras)
@@ -237,7 +239,21 @@ function Scene({ onHover, onEnterStart, onEnter, onOpenAbout }) {
     }
   }, [door])
 
-  const hovered = useRef(null) // slug of the container under the pointer, or 'door'
+  // Project slideshow on the billboard (all projects from Supabase).
+  const billboard = useMemo(() => setupBillboard(scene), [scene])
+  const billboardGlow = useRef(0)
+  useEffect(() => {
+    if (!billboard) return
+    let cancelled = false
+    const fonts = Promise.all([document.fonts.load('100px Primary'), document.fonts.load('20px Secondary')]).catch(() => {})
+    Promise.all([fetchAllProjects().catch(() => []), fonts]).then(([projects]) => !cancelled && billboard.setProjects(projects))
+    return () => {
+      cancelled = true
+    }
+  }, [billboard])
+
+  const hovered = useRef(null) // slug of the container under the pointer, 'door' or 'billboard'
+  const shownTitle = useRef(null) // project title in the hover label
   const entering = useRef(null) // camera flight into a container, once one is clicked
 
   // Blender's shadow settings don't export, so turn shadows on for every mesh here.
@@ -247,7 +263,7 @@ function Scene({ onHover, onEnterStart, onEnter, onOpenAbout }) {
     scene.traverse((o) => {
       if (!o.isMesh) return
       o.castShadow = true
-      o.receiveShadow = true
+      o.receiveShadow = !o.userData.billboard // (the billboard screen skips shadows, see billboard.js)
       const materials = Array.isArray(o.material) ? o.material : [o.material]
       materials.forEach((m) => {
         darkenInterior(m)
@@ -271,7 +287,18 @@ function Scene({ onHover, onEnterStart, onEnter, onOpenAbout }) {
     return () => mixer.stopAllAction()
   }, [actions, mixer])
 
-  useFrame((_, dt) => {
+  useFrame(({ clock }, dt) => {
+    billboard?.update(clock.elapsedTime)
+    billboardGlow.current = MathUtils.damp(billboardGlow.current, hovered.current === 'billboard' ? 1 : 0, 10, dt)
+    billboard?.setHover(billboardGlow.current)
+    // Keep the hover label in step when the slide changes under a still pointer.
+    if (hovered.current === 'billboard') {
+      const now = billboard?.current()
+      if (now && now.title !== shownTitle.current) {
+        shownTitle.current = now.title
+        onHover?.({ kicker: 'Now showing', text: now.title })
+      }
+    }
     containers.forEach((c) => {
       c.glow = MathUtils.damp(c.glow, hovered.current === c.category.slug ? 1 : 0, 10, dt)
       c.materials.forEach((m) => m.emissive.copy(GLOW.color).multiplyScalar(c.glow * GLOW.strength))
@@ -321,8 +348,15 @@ function Scene({ onHover, onEnterStart, onEnter, onOpenAbout }) {
     return Boolean(solidHit(e)?.userData.aboutDoor) && frame.current <= DOOR_CLOSED_UNTIL
   }
 
-  const setHover = (c, e, onDoor = false) => {
-    const key = c?.category.slug ?? (onDoor ? 'door' : null)
+  /** The project on the billboard, when the pointer is on its screen (placeholders aren't clickable). */
+  const billboardAt = (e) => {
+    if (entering.current || !billboard || !solidHit(e)?.userData.billboard) return null
+    const project = billboard.current()
+    return project && !project.placeholder ? project : null
+  }
+
+  const setHover = (c, e, onDoor = false, project = null) => {
+    const key = c?.category.slug ?? (onDoor ? 'door' : project ? 'billboard' : null)
     if (hovered.current !== key) {
       hovered.current = key
       document.body.style.cursor = key ? 'pointer' : ''
@@ -331,7 +365,10 @@ function Scene({ onHover, onEnterStart, onEnter, onOpenAbout }) {
       ? { kicker: 'Open category', text: c.category.label }
       : onDoor
         ? { kicker: 'Operator profile', text: 'Open About' }
-        : null
+        : project
+          ? { kicker: 'Now showing', text: project.title }
+          : null
+    shownTitle.current = project?.title ?? null
     onHover?.(label, e?.nativeEvent)
   }
   useEffect(() => () => (document.body.style.cursor = ''), [])
@@ -343,6 +380,13 @@ function Scene({ onHover, onEnterStart, onEnter, onOpenAbout }) {
       e.stopPropagation()
       setHover(null)
       onOpenAbout?.()
+      return
+    }
+    const project = billboardAt(e)
+    if (project) {
+      e.stopPropagation()
+      setHover(null)
+      onOpenProject?.(project)
       return
     }
     const c = containerAt(e)
@@ -386,7 +430,8 @@ function Scene({ onHover, onEnterStart, onEnter, onOpenAbout }) {
         onPointerMove={(e) => {
           e.stopPropagation()
           const c = containerAt(e)
-          setHover(c, e, !c && doorAt(e))
+          const onDoor = !c && doorAt(e)
+          setHover(c, e, onDoor, !c && !onDoor ? billboardAt(e) : null)
         }}
         onPointerOut={() => setHover(null)}
         onClick={enter}
@@ -486,6 +531,7 @@ export default function BlenderScene() {
               onEnterStart={() => setFading(true)}
               onEnter={(category) => navigate(`/category/${category.slug}`, { state: { seamless: true } })}
               onOpenAbout={() => navigate('/about')}
+              onOpenProject={(project) => navigate(`/projects/${project.id}`)}
             />
             <SceneReady onReady={loaded} />
           </Suspense>

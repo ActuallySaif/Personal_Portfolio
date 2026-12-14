@@ -110,6 +110,16 @@ export async function fetchCategoryBySlug(slug) {
   return all.find((c) => c.slug === slug && !c.placeholder) ?? null
 }
 
+/** Every project (newest last), for the billboard slideshow. Placeholders if there are none. */
+export async function fetchAllProjects() {
+  const { data, error } = await supabase.from('projects').select('*, categories(catTitle)').order('created_at', { ascending: true })
+  if (error) console.warn("[projects] Couldn't read projects from Supabase:", error.message)
+  if (data?.length) return data.map(toProject)
+  return Array.from({ length: 4 }, (_, i) =>
+    toProject({ id: `placeholder-all-${i + 1}`, title: `Project ${String(i + 1).padStart(2, '0')}`, placeholder: true }, i)
+  )
+}
+
 /** One project for its details page (with its extra media and tools). */
 export async function fetchProject(id) {
   if (String(id).startsWith('placeholder-')) return null

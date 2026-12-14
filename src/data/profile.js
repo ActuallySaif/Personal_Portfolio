@@ -28,13 +28,13 @@ export function skillIconUrl(url) {
 
 // Social links: profile columns (text URLs) shown as icon links on the About page, in this order.
 // Add a column with one of these names to `profile` and it shows up. Icons come from
-// portfolioMedia/socials_Icons: a file whose name contains one of `match` is used for that link.
+// portfolioMedia/socials_Icons: `file` if set, else a file whose name contains one of `match`.
 const SOCIALS_BUCKET = 'portfolioMedia'
 const SOCIALS_FOLDER = 'socials_Icons'
 const SOCIALS = [
-  { key: 'instagram', label: 'Instagram', short: 'IG', match: ['instagram', 'insta', 'ig'] },
-  { key: 'behance', label: 'Behance', short: 'Bē', match: ['behance', 'be'] },
-  { key: 'youtube', label: 'YouTube', short: 'YT', match: ['youtube', 'yt'] },
+  { key: 'instagram', label: 'Instagram', short: 'IG', file: 'insta.svg', match: ['instagram', 'insta', 'ig'] },
+  { key: 'behance', label: 'Behance', short: 'Bē', file: 'behance.svg', match: ['behance', 'be'] },
+  { key: 'youtube', label: 'YouTube', short: 'YT', file: 'yt.svg', match: ['youtube', 'yt'] },
   { key: 'artstation', label: 'ArtStation', short: 'AS', match: ['artstation'] },
   { key: 'linkedin', label: 'LinkedIn', short: 'in', match: ['linkedin'] },
   { key: 'github', label: 'GitHub', short: 'GH', match: ['github'] },
@@ -67,7 +67,7 @@ function socialIconCandidates(social, files) {
   const loose = files.find((f) => social.match.filter((m) => m.length > 2).some((m) => base(f).includes(m)))
   const found = exact ?? loose
   if (found) return [iconUrl(found)]
-  return [`${social.key}.svg`, `${social.key}.png`, `${social.label}.svg`, `${social.label}.png`].map(iconUrl)
+  return [...(social.file ? [social.file] : []), `${social.key}.svg`, `${social.key}.png`, `${social.label}.svg`, `${social.label}.png`].map(iconUrl)
 }
 
 const asLink = (v) => {
