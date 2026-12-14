@@ -5,7 +5,7 @@ import { BufferGeometry, CanvasTexture, Float32BufferAttribute, Matrix3, MeshSta
 export const BILLBOARD_MATERIAL = 'Sign'
 
 // ---- Slideshow ------------------------------------------------------------------------------
-const SLIDE_SECONDS = 3 // how long each project stays up
+const SLIDE_SECONDS = 4 // how long each project stays up
 // The board is 8 sheets (4 across, 2 down). On a change each sheet flips to the next slide in turn.
 const SHEETS = { cols: 4, rows: 2 }
 const FLIP = { each: 0.42, stagger: 0.07 } // seconds per sheet, delay between sheets
