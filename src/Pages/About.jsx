@@ -14,6 +14,7 @@ const LAYOUT = {
   skills: { side: 'right', dy: 90 },
   age: { side: 'left', dy: -70 },
   bio: { side: 'left', dy: 70 },
+  socials: { side: 'right', dy: 60 },
 };
 const MOBILE = 760; // below this width labels stack under the portrait instead
 
@@ -54,6 +55,21 @@ const Label = forwardRef(({ id, kicker, children, wide = false }, ref) => {
     </>
   );
 });
+
+/** One social link: its icon from storage (trying each candidate URL), or a text badge if none load. */
+const SocialLink = ({ social }) => {
+  const [tried, setTried] = useState(0);
+  const src = social.icons[tried];
+  return (
+    <a className="about-social" href={social.url} target="_blank" rel="noopener noreferrer" aria-label={social.label} title={social.label}>
+      {src ? (
+        <img src={src} alt="" onError={() => setTried((n) => n + 1)} />
+      ) : (
+        <span className="about-social__badge" aria-hidden="true">{social.short}</span>
+      )}
+    </a>
+  );
+};
 
 /** /about — point-cloud portrait with profile info pinned around it, all from Supabase. */
 const About = () => {
@@ -129,6 +145,15 @@ const About = () => {
             ))}
           </ul>
         </Label>
+        {p.socials?.length > 0 && (
+          <Label id="socials" kicker="Socials // 06" ref={bind('socials')}>
+            <nav className="about-socials" aria-label="Social links">
+              {p.socials.map((s) => (
+                <SocialLink key={s.key} social={s} />
+              ))}
+            </nav>
+          </Label>
+        )}
       </div>
 
       <button

@@ -26,6 +26,56 @@ export function skillIconUrl(url) {
   return `${m[1]}${SKILL_ICON_FOLDER}/${file}`
 }
 
+// Social links: profile columns (text URLs) shown as icon links on the About page, in this order.
+// Add a column with one of these names to `profile` and it shows up. Icons come from
+// portfolioMedia/socials_Icons: a file whose name contains one of `match` is used for that link.
+const SOCIALS_BUCKET = 'portfolioMedia'
+const SOCIALS_FOLDER = 'socials_Icons'
+const SOCIALS = [
+  { key: 'instagram', label: 'Instagram', short: 'IG', match: ['instagram', 'insta', 'ig'] },
+  { key: 'behance', label: 'Behance', short: 'Bē', match: ['behance', 'be'] },
+  { key: 'youtube', label: 'YouTube', short: 'YT', match: ['youtube', 'yt'] },
+  { key: 'artstation', label: 'ArtStation', short: 'AS', match: ['artstation'] },
+  { key: 'linkedin', label: 'LinkedIn', short: 'in', match: ['linkedin'] },
+  { key: 'github', label: 'GitHub', short: 'GH', match: ['github'] },
+  { key: 'dribbble', label: 'Dribbble', short: 'Dr', match: ['dribbble'] },
+  { key: 'tiktok', label: 'TikTok', short: 'TT', match: ['tiktok'] },
+  { key: 'x', label: 'X', short: 'X', match: ['twitter', 'x'] },
+]
+
+const iconUrl = (file) => supabase.storage.from(SOCIALS_BUCKET).getPublicUrl(`${SOCIALS_FOLDER}/${file}`).data.publicUrl
+
+/** File names in the socials icon folder (empty if storage doesn't allow listing it). */
+async function listSocialIcons() {
+  try {
+    const { data, error } = await supabase.storage.from(SOCIALS_BUCKET).list(SOCIALS_FOLDER, { limit: 100 })
+    if (error) throw error
+    return (data ?? []).map((f) => f.name).filter((n) => n && !n.startsWith('.'))
+  } catch (e) {
+    console.warn("[profile] Couldn't list social icons (guessing file names instead):", e.message ?? e)
+    return []
+  }
+}
+
+/**
+ * Icon URLs to try for one social, best first. A listed file whose name matches wins; otherwise
+ * guesses like instagram.svg / Instagram.png. The page falls back to a text badge if none load.
+ */
+function socialIconCandidates(social, files) {
+  const base = (n) => n.toLowerCase().replace(/\.[a-z0-9]+$/, '').replace(/[^a-z0-9]/g, '')
+  const exact = files.find((f) => social.match.includes(base(f)))
+  const loose = files.find((f) => social.match.filter((m) => m.length > 2).some((m) => base(f).includes(m)))
+  const found = exact ?? loose
+  if (found) return [iconUrl(found)]
+  return [`${social.key}.svg`, `${social.key}.png`, `${social.label}.svg`, `${social.label}.png`].map(iconUrl)
+}
+
+const asLink = (v) => {
+  const s = String(v ?? '').trim()
+  if (!s) return null
+  return /^https?:\/\//i.test(s) ? s : `https://${s.replace(/^\/+/, '')}`
+}
+
 /**
  * Profile for the About page and the door: the first `profile` row and the skills linked to it.
  * Anything missing comes back null/empty and the page shows a placeholder for it.
@@ -41,6 +91,8 @@ export async function fetchProfile() {
     .maybeSingle()
   if (profile.error) console.warn("[profile] Couldn't read profile:", profile.error.message)
   const p = profile.data ?? {}
+  const linked = SOCIALS.filter((s) => asLink(p[s.key]))
+  const files = linked.length ? await listSocialIcons() : []
   return {
     firstName: p.first_Name || '',
     lastName: p.last_Name || '',
@@ -53,5 +105,12 @@ export async function fetchProfile() {
       .sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)))
       .filter((s) => s.name)
       .map((s) => ({ name: s.name, icon: skillIconUrl(s.icon_Url) })),
+    socials: linked.map((s) => ({
+      key: s.key,
+      label: s.label,
+      short: s.short,
+      url: asLink(p[s.key]),
+      icons: socialIconCandidates(s, files),
+    })),
   }
 }

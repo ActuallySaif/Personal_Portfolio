@@ -39,6 +39,7 @@ export const ANCHORS = {
   bio: [0.0, 0.02, 1.0], // mouth
   location: [0.15, 0.55, 1.0], // brow
   skills: [0.45, 0.4, 0.0], // ear (viewer's right)
+  socials: [0.55, -0.55, 0.2], // shoulder (viewer's right)
 }
 
 const vertexShader = /* glsl */ `
