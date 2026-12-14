@@ -15,9 +15,20 @@ export function toProject(row, index = 0) {
     description: row.desc || '',
     thumbnail: row.thumbnail_Url || null, // null -> placeholder art
     video: row.showcase_Url || null, // null -> no showcase video yet
+    visit: asLink(row.visit_Project), // live, deployed site (projects.visit_Project)
     categoryTitle: row.categories?.catTitle ?? null,
+    // Optional columns: add `year` (number) or `role` (text) to projects and they're used instead.
+    year: row.year ?? (row.created_at ? new Date(row.created_at).getFullYear() : null),
+    role: row.role || null,
     placeholder: Boolean(row.placeholder),
   }
+}
+
+/** "evsmobile.example.com" -> "https://evsmobile.example.com" (null if empty). */
+function asLink(v) {
+  const s = String(v ?? '').trim()
+  if (!s) return null
+  return /^https?:\/\//i.test(s) ? s : `https://${s.replace(/^\/+/, '')}`
 }
 
 function placeholders(category) {
@@ -118,6 +129,16 @@ export async function fetchAllProjects() {
   return Array.from({ length: 4 }, (_, i) =>
     toProject({ id: `placeholder-all-${i + 1}`, title: `Project ${String(i + 1).padStart(2, '0')}`, placeholder: true }, i)
   )
+}
+
+/** The projects before and after this one (by date, wrapping around), for "next project" links. */
+export async function fetchProjectNeighbours(id) {
+  const { data, error } = await supabase.from('projects').select('id, title, thumbnail_Url, created_at').order('created_at', { ascending: true })
+  if (error || !data?.length) return { prev: null, next: null }
+  const i = data.findIndex((p) => String(p.id) === String(id))
+  if (i < 0 || data.length < 2) return { prev: null, next: null }
+  const pick = (row) => ({ id: row.id, title: row.title || 'Untitled project', thumbnail: row.thumbnail_Url || null })
+  return { prev: pick(data[(i - 1 + data.length) % data.length]), next: pick(data[(i + 1) % data.length]) }
 }
 
 /** One project for its details page (with its extra media and tools). */
