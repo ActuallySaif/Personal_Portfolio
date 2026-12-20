@@ -1,0 +1,10 @@
+# Single-page app: send every path that isn't a real file to index.html,
+# so refreshing or opening /about, /projects/5, etc. directly doesn't 404.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+  RewriteRule ^index\.html$ - [L]
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule . /index.html [L]
+</IfModule>
