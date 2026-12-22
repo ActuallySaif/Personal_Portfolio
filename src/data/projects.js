@@ -62,7 +62,7 @@ export async function fetchCategoryProjects(category) {
 
   const { data, error } = await supabase
     .from('projects')
-    .select('*, categories(catTitle)')
+    .select('*, categories!projects_category_Id_fkey(catTitle)')
     .in('category_Id', ids)
     .order('created_at', { ascending: true })
   if (error) {
@@ -100,7 +100,7 @@ function toCategory(row, index, container) {
 
 /** Every category in Supabase (with its project count), in id order. */
 export async function fetchAllCategories() {
-  let { data, error } = await supabase.from('categories').select('*, projects(count)').order('id')
+  let { data, error } = await supabase.from('categories').select('*, projects!projects_category_Id_fkey(count)').order('id')
   if (error) {
     // Counting needs read access to projects; still show the categories without counts.
     console.warn("[categories] Couldn't count projects:", error.message)
@@ -123,7 +123,7 @@ export async function fetchCategoryBySlug(slug) {
 
 /** Every project (newest last), for the billboard slideshow. Placeholders if there are none. */
 export async function fetchAllProjects() {
-  const { data, error } = await supabase.from('projects').select('*, categories(catTitle)').order('created_at', { ascending: true })
+  const { data, error } = await supabase.from('projects').select('*, categories!projects_category_Id_fkey(catTitle)').order('created_at', { ascending: true })
   if (error) console.warn("[projects] Couldn't read projects from Supabase:", error.message)
   if (data?.length) return data.map(toProject)
   return Array.from({ length: 4 }, (_, i) =>
@@ -146,7 +146,7 @@ export async function fetchProject(id) {
   if (String(id).startsWith('placeholder-')) return null
   const { data, error } = await supabase
     .from('projects')
-    .select('*, categories(catTitle), project_media(url), project_tools(tools(name, tool_Icon))')
+    .select('*, categories!projects_category_Id_fkey(catTitle), project_media(url), project_tools(tools(name, tool_Icon))')
     .eq('id', id)
     .maybeSingle()
   if (error) console.warn('[projects]', error.message)
